@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Komik Instan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap">
+<style>
+/* Layout: halaman komik (canvas) di kiri/atas, alat di kanan/bawah */
+:root{--bg:#dfe8ff;--surface:#fff;--ink:#141b4d;--muted:#475080;--pop:#ffd426;--hot:#c9145f;--on-hot:#fff;--dot:#a9bcf5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10153a;--surface:#1c2357;--ink:#f1f3ff;--muted:#b8c0ee;--dot:#2b3578;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10153a;--surface:#1c2357;--ink:#f1f3ff;--muted:#b8c0ee;--dot:#2b3578;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg) radial-gradient(var(--dot) 1.5px,transparent 2px) 0 0/14px 14px;color:var(--ink);font:700 16px/1.5 "Comic Neue",cursive}
+main{max-width:1000px;margin:auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(44px,12vw,76px)/1 Bangers,Impact,sans-serif;letter-spacing:.03em;margin:0;color:var(--ink);text-shadow:4px 4px 0 var(--pop)}
+header p{margin:8px 0 18px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+canvas{width:100%;height:auto;display:block;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);touch-action:none;cursor:pointer;background:#fff}
+.tools{display:flex;flex-direction:column;gap:14px;min-width:0}
+fieldset{border:3px solid var(--ink);background:var(--surface);margin:0;padding:10px 12px 12px;min-width:0}
+legend{font:400 22px Bangers,Impact,sans-serif;letter-spacing:.04em;background:var(--pop);color:#141b4d;padding:0 10px;border:2px solid var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,.in{font:700 16px "Comic Neue",cursive;min-height:46px;padding:8px 14px;border:2px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:10px}
+button{cursor:pointer;transition:transform .15s}
+button:active{transform:translate(2px,2px)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+button.main{background:var(--hot);color:var(--on-hot);font:400 24px Bangers,Impact,sans-serif;letter-spacing:.05em;flex:1 1 150px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+label{display:block;margin:8px 0 4px}
+.in{width:100%}
+#status{margin:0;min-height:24px}
+#out img{border:3px solid var(--ink)}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>KOMIK INSTAN</h1><p>Ketuk panel, jepret dengan kamera, tambahkan balon kata, lalu simpan halamanmu.</p></header>
+<div class="grid">
+<div><canvas id="c" width="900" height="1200" tabindex="0" aria-label="Halaman komik. Tombol panel dan kamera tersedia di bagian alat."></canvas></div>
+<div class="tools">
+<fieldset><legend>Foto</legend>
+ <div class="row" id="panels" aria-label="Pilih panel"></div>
+ <div class="row" style="margin-top:8px"><button class="main" id="shoot">Jepret foto</button><button id="pick">Ambil dari galeri</button></div>
+ <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" hidden>
+</fieldset>
+<fieldset><legend>Susunan</legend><div class="row" id="layouts"></div></fieldset>
+<fieldset><legend>Efek</legend><div class="row" id="fx"></div></fieldset>
+<fieldset><legend>Balon kata</legend>
+ <div class="row"><button data-add="bicara">+ Bicara</button><button data-add="pikir">+ Pikiran</button><button data-add="teriak">+ Teriak</button><button data-add="narasi">+ Narasi</button></div>
+ <label for="txt">Teks balon terpilih</label><input class="in" id="txt" maxlength="90" placeholder="Pilih atau tambah balon">
+ <div class="row" style="margin-top:8px"><button id="small">Kecilkan</button><button id="big">Besarkan</button><button id="flip">Balik ekor</button><button id="del">Hapus balon</button></div>
+ <p style="margin:8px 0 0;color:var(--muted)">Geser balon atau foto langsung di halaman. Tombol panah keyboard juga menggeser balon.</p>
+</fieldset>
+<fieldset><legend>Selesai</legend><label for="judul">Judul komik</label><input class="in" id="judul" maxlength="28" value="Hari Seru Kami">
+ <div class="row" style="margin-top:10px"><button class="main" id="save">Simpan komik</button><button id="reset">Mulai baru</button></div></fieldset>
+<p id="status" role="status" aria-live="polite"></p><div id="out"></div>
+</div></div></main>
+<script>
+const $=s=>document.querySelector(s),c=$('#c'),x=c.getContext('2d'),INK='#141b4d';
+const L={'4 panel':[[30,150,410,500],[460,150,410,500],[30,670,410,500],[460,670,410,500]],'3 panel':[[30,150,840,480],[30,650,410,520],[460,650,410,520]],'2 panel':[[30,150,840,500],[30,670,840,500]]};
+const FX=['Kartun','Manga','Pop art','Asli'];
+let layout='4 panel',fx='Kartun',cur=0,sel=null,ph=[],bl;
+const sample=()=>[{t:'bicara',s:'Contoh: siap difoto?',x:230,y:250,z:1,f:1,p:0},{t:'teriak',s:'CEKREK!',x:670,y:780,z:1,f:-1,p:0}];
+bl=sample();
+const say=m=>$('#status').textContent=m;
+function process(img,mode){
+ const k=Math.min(1,900/Math.max(img.width,img.height)),w=Math.max(1,img.width*k|0),h=Math.max(1,img.height*k|0);
+ const a=document.createElement('canvas');a.width=w;a.height=h;const g=a.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,w,h);
+ if(mode==='Asli')return a;
+ const d=g.getImageData(0,0,w,h),p=d.data,l=new Float32Array(w*h);
+ for(let i=0;i<w*h;i++)l[i]=.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2];
+ const b=new Float32Array(l);
+ for(let y=1;y<h-1;y++)for(let X=1;X<w-1;X++){let s=0;for(let j=-1;j<=1;j++)for(let q=-1;q<=1;q++)s+=l[(y+j)*w+X+q];b[y*w+X]=s/9}
+ for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=y*w+X,o=i*4;let e=0;
+  if(X&&y&&X<w-1&&y<h-1){const gx=b[i-w+1]+2*b[i+1]+b[i+w+1]-b[i-w-1]-2*b[i-1]-b[i+w-1],gy=b[i+w-1]+2*b[i+w]+b[i+w+1]-b[i-w-1]-2*b[i-w]-b[i-w+1];e=Math.hypot(gx,gy)}
+  let r=p[o],gg=p[o+1],bb=p[o+2];const v=b[i],dx=X%6-3,dy=y%6-3,dot=dx*dx+dy*dy;
+  if(mode==='Kartun'){const q=n=>Math.min(255,Math.round((v+(n-v)*1.35)*1.08/51)*51);r=q(r);gg=q(gg);bb=q(bb)}
+  else if(mode==='Manga'){const t=v>150?255:v>75?(dot<4?60:245):25;r=gg=bb=t}
+  else{const col=v>185?[255,246,214]:v>125?[255,212,38]:v>70?[232,44,122]:[38,48,130];[r,gg,bb]=col;if(v>125&&v<=185&&dot<4)[r,gg,bb]=[232,44,122]}
+  if(e>110){r=20;gg=27;bb=60}
+  p[o]=r;p[o+1]=gg;p[o+2]=bb}
+ g.putImageData(d,0,0);return a}
+function wrap(s,max){const out=[];let line='';for(let w of s.split(' ')){while(x.measureText(w).width>max){let n=w.length-1;while(n>1&&x.measureText(w.slice(0,n)).width>max)n--;if(line){out.push(line);line=''}out.push(w.slice(0,n));w=w.slice(n)}const t=line?line+' '+w:w;if(x.measureText(t).width>max&&line){out.push(line);line=w}else line=t}out.push(line);return out}
+function balloon(b,mark){
+ x.save();const fs=30*b.z;x.font=(b.t==='teriak'?'400 '+fs*1.35+'px Bangers,Impact':'700 '+fs+'px "Comic Neue",cursive');
+ const ls=wrap(b.s||' ',260*b.z),lh=b.t==='teriak'?fs*1.4:fs*1.15,tw=Math.max(60,...ls.map(s=>x.measureText(s).width)),th=ls.length*lh;
+ const rx=tw*.66+22,ry=th*.7+22;b.w=rx;b.h=ry;x.translate(b.x,b.y);x.lineWidth=5;x.strokeStyle=INK;x.fillStyle='#fff';x.lineJoin='round';
+ if(b.t==='narasi'){b.w=tw/2+18;b.h=th/2+14;x.fillStyle='#ffd426';x.fillRect(-b.w,-b.h,b.w*2,b.h*2);x.strokeRect(-b.w,-b.h,b.w*2,b.h*2)}
+ else if(b.t==='teriak'){x.beginPath();for(let i=0;i<28;i++){const a=i/28*Math.PI*2,m=i%2?1.02:1.35;x.lineTo(Math.cos(a)*rx*m,Math.sin(a)*ry*m)}x.closePath();x.fill();x.stroke()}
+ else{x.beginPath();x.ellipse(0,0,rx,ry,0,0,7);x.fill();x.stroke();
+  if(b.t==='bicara'){x.beginPath();x.moveTo(-26*b.f,ry*.88);x.lineTo(-70*b.f,ry+52);x.lineTo(12*b.f,ry*.96);x.fill();x.stroke();x.beginPath();x.ellipse(0,0,rx-3,ry-3,0,0,7);x.fill()}
+  else for(const [dx,dy,r] of [[-35,16,13],[-58,40,8],[-72,58,5]]){x.beginPath();x.arc(dx*b.f,ry+dy,r,0,7);x.fill();x.stroke()}}
+ x.fillStyle=b.t==='teriak'?'#c9145f':INK;x.textAlign='center';x.textBaseline='middle';ls.forEach((s,i)=>x.fillText(s,0,(i-(ls.length-1)/2)*lh));
+ if(mark){x.setLineDash([10,8]);x.strokeStyle='#c9145f';x.lineWidth=4;x.strokeRect(-b.w-14,-b.h-14,b.w*2+28,b.h*2+28)}
+ x.restore()}
+function draw(clean){
+ x.fillStyle='#fff';x.fillRect(0,0,900,1200);x.fillStyle='#ffd426';x.fillRect(30,28,840,100);x.lineWidth=6;x.strokeStyle=INK;x.strokeRect(30,28,840,100);
+ x.fillStyle=INK;x.textAlign='center';x.textBaseline='middle';x.font='400 68px Bangers,Impact';x.fillText($('#judul').value.toUpperCase(),450,82,800);
+ L[layout].forEach((r,i)=>{const [X,Y,W,H]=r;x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();const p=ph[i];
+  if(p){const s=Math.max(W/p.cv.width,H/p.cv.height),w=p.cv.width*s,h=p.cv.height*s;p.ox=Math.max(-(w-W)/2,Math.min((w-W)/2,p.ox));p.oy=Math.max(-(h-H)/2,Math.min((h-H)/2,p.oy));x.drawImage(p.cv,X+(W-w)/2+p.ox,Y+(H-h)/2+p.oy,w,h)}
+  else{const cx=X+W/2,cy=Y+H/2;x.fillStyle=['#a9d8ff','#ffc2da','#bff0cf','#ffe3a1'][i];x.fillRect(X,Y,W,H);x.strokeStyle='#ffffffaa';x.lineWidth=14;for(let a=0;a<6.28;a+=.3){x.beginPath();x.moveTo(cx+Math.cos(a)*120,cy+Math.sin(a)*120);x.lineTo(cx+Math.cos(a)*700,cy+Math.sin(a)*700);x.stroke()}
+   if(!clean){x.fillStyle=INK;x.fillRect(cx-65,cy-35,130,90);x.fillRect(cx-30,cy-55,60,25);x.fillStyle='#fff';x.beginPath();x.arc(cx,cy+10,29,0,7);x.fill();x.fillStyle=INK;x.font='400 36px Bangers,Impact';x.fillText('KETUK UNTUK JEPRET',cx,cy+100,W-30)}}
+  x.restore();x.lineWidth=7;x.strokeStyle=INK;x.strokeRect(X,Y,W,H);
+  if(!clean&&i===cur){x.lineWidth=6;x.strokeStyle='#c9145f';x.strokeRect(X+8,Y+8,W-16,H-16)}});
+ bl.filter(b=>b.p<L[layout].length).forEach(b=>balloon(b,!clean&&b===sel))}
+function group(el,items,get,set){el.innerHTML='';items.forEach(([v,n])=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',get()===v);b.onclick=()=>{set(v);ui()};el.append(b)})}
+function ui(){
+ if(cur>=L[layout].length)cur=0;if(sel&&sel.p>=L[layout].length)sel=null;
+ group($('#panels'),L[layout].map((_,i)=>[i,'Panel '+(i+1)]),()=>cur,v=>cur=v);
+ group($('#layouts'),Object.keys(L).map(k=>[k,k]),()=>layout,v=>{layout=v;bl.forEach(b=>{const r=L[v][b.p];if(r){b.x=Math.max(r[0],Math.min(r[0]+r[2],b.x));b.y=Math.max(r[1],Math.min(r[1]+r[3],b.y))}})});
+ group($('#fx'),FX.map(f=>[f,f]),()=>fx,v=>{fx=v;ph.forEach(p=>p&&(p.cv=process(p.img,fx)))});
+ $('#txt').value=sel?sel.s:'';['#txt','#small','#big','#flip','#del'].forEach(s=>$(s).disabled=!sel);draw()}
+function load(f){if(!f)return;say('Memproses foto...');const u=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{const i=cur;ph[i]={img,cv:process(img,fx),ox:0,oy:0};URL.revokeObjectURL(u);const n=L[layout].findIndex((_,k)=>!ph[k]);if(n>=0)cur=n;say('Foto masuk ke panel '+(i+1)+'.');ui()};
+ img.onerror=()=>say('Foto tidak bisa dibuka. Coba format JPG atau PNG.');img.src=u}
+for(const id of ['#cam','#gal'])$(id).onchange=e=>{load(e.target.files[0]);e.target.value=''};
+$('#shoot').onclick=()=>$('#cam').click();$('#pick').onclick=()=>$('#gal').click();
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const t=b.dataset.add,r=L[layout][cur];sel={t,s:{bicara:'Halo!',pikir:'Hmm...',teriak:'WOW!',narasi:'Sementara itu...'}[t],x:r[0]+r[2]/2,y:r[1]+(t==='narasi'?45:130),z:1,f:1,p:cur};bl.push(sel);ui()});
+$('#txt').oninput=e=>{sel.s=e.target.value;draw()};$('#judul').oninput=()=>draw();
+$('#small').onclick=()=>{sel.z=Math.max(.6,sel.z-.15);draw()};$('#big').onclick=()=>{sel.z=Math.min(1.8,sel.z+.15);draw()};
+$('#flip').onclick=()=>{sel.f*=-1;draw()};$('#del').onclick=()=>{bl=bl.filter(b=>b!==sel);sel=null;ui()};
+let armed=0;$('#reset').onclick=e=>{if(!armed){armed=1;e.target.textContent='Ketuk lagi untuk hapus';setTimeout(()=>{armed=0;e.target.textContent='Mulai baru'},3000);return}armed=0;e.target.textContent='Mulai baru';ph=[];bl=[];sel=null;cur=0;$('#out').innerHTML='';say('Halaman dikosongkan.');ui()};
+let drag=null;
+const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*1200/r.height]};
+c.onpointerdown=e=>{const[X,Y]=pos(e),b=[...bl].reverse().find(b=>b.p<L[layout].length&&Math.abs(X-b.x)<b.w&&Math.abs(Y-b.y)<b.h);c.setPointerCapture(e.pointerId);
+ if(b){sel=b;drag={b,X,Y}}else{const i=L[layout].findIndex(r=>X>r[0]&&X<r[0]+r[2]&&Y>r[1]&&Y<r[1]+r[3]);sel=null;if(i>=0){cur=i;drag={i,X,Y,m:0}}}ui()};
+c.onpointermove=e=>{if(!drag)return;const[X,Y]=pos(e),dx=X-drag.X,dy=Y-drag.Y;
+ if(drag.b){drag.b.x=Math.max(30,Math.min(870,drag.b.x+dx));drag.b.y=Math.max(150,Math.min(1170,drag.b.y+dy));const i=L[layout].findIndex(r=>X>r[0]&&X<r[0]+r[2]&&Y>r[1]&&Y<r[1]+r[3]);if(i>=0)drag.b.p=i}
+ else{if(!drag.m&&Math.hypot(dx,dy)<12)return;drag.m=1;const p=ph[drag.i];if(p){p.ox+=dx;p.oy+=dy}}
+ drag.X=X;drag.Y=Y;draw()};
+c.onpointerup=()=>{if(drag&&!drag.b&&!drag.m&&!ph[drag.i])$('#cam').click();drag=null};c.onpointercancel=()=>drag=null;
+c.onkeydown=e=>{const m={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];if(m&&sel){e.preventDefault();sel.x+=m[0];sel.y+=m[1];draw()}};
+const dl=window.claude?.use?window.claude.use('downloads'):Promise.resolve(null);
+function show(url){const i=new Image();i.src=url;i.alt='Komik jadi';$('#out').replaceChildren(i);say('Tekan lama gambar di bawah untuk menyimpannya.')}
+$('#save').onclick=async()=>{draw(true);const url=c.toDataURL('image/png');const blob=await new Promise(r=>c.toBlob(r,'image/png'));draw();
+ const d=await dl;if(!d){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='komik-instan.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);show(url);say('Unduhan dimulai. Kalau tidak muncul, tekan lama gambar di bawah.');return}
+ try{await d.save({filename:'komik-instan.png',data:blob});say('Komik tersimpan.')}catch(e){if(e.code==='declined')say('Penyimpanan dibatalkan.');else if(e.code==='rate_limited')say('Tunggu sebentar, lalu ketuk Simpan lagi.');else show(url)}};
+ui();document.fonts&&Promise.all([document.fonts.load('40px Bangers'),document.fonts.load('700 30px "Comic Neue"')]).then(()=>draw(),()=>{});
+</script>
+</body>
+</html>
