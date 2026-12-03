@@ -3,3 +3,10 @@
 Aplikasi satu halaman: jepret foto dengan kamera HP, beri efek komik dan balon kata, lalu simpan sebagai PNG.
 
 Buka `index.html` di browser, atau aktifkan GitHub Pages (Settings > Pages > branch `main`).
+
+## Fitur
+- Kamera langsung dan galeri
+- 9 efek, 7 susunan panel, template cerita
+- Balon kata, stiker, pilihan huruf dan warna
+- Banyak proyek, komik sampai 8 halaman
+- Simpan otomatis, urungkan, unduh PNG
