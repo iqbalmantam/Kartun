@@ -10,3 +10,6 @@ Buka `index.html` di browser, atau aktifkan GitHub Pages (Settings > Pages > bra
 - Balon kata, stiker, pilihan huruf dan warna
 - Banyak proyek, komik sampai 8 halaman
 - Simpan otomatis, urungkan, unduh PNG
+- Tampilan baru: tema terang/gelap, gambar mini efek dan template, panel alat yang bisa ditarik
+
+Developed by iqbalmantam
