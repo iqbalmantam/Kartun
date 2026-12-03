@@ -5,6 +5,7 @@ Aplikasi satu halaman: jepret foto dengan kamera HP, beri efek komik dan balon k
 Buka `index.html` di browser, atau aktifkan GitHub Pages (Settings > Pages > branch `main`).
 
 ## Fitur
+- PWA: bisa dipasang di HP/komputer dan dibuka tanpa internet
 - Kamera langsung dan galeri (bisa banyak foto sekaligus, seret atau tempel di komputer)
 - Pintasan: Ctrl+Z urungkan, Delete hapus balon
 - 9 efek, 7 susunan panel, template cerita

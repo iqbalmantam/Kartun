@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Komik Instan</title>
+<meta name="description" content="Jepret foto, beri efek komik dan balon kata, lalu simpan.">
+<meta name="theme-color" content="#f1ebff">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Komik">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Patrick+Hand&family=Unbounded:wght@600;800&family=Plus+Jakarta+Sans:wght@500;700&family=Permanent+Marker&display=swap">
 <style>
@@ -77,13 +82,14 @@ nav{margin-top:12px}
 .confetti{position:fixed;top:-16px;width:10px;height:16px;border-radius:3px;pointer-events:none;z-index:20}
 @media(min-width:820px){.dock{height:auto}#grip{display:none}nav{margin-top:24px}}
 @media(prefers-reduced-motion:reduce){button,.dock{transition:none}}
+.foot{display:flex;align-items:center;gap:10px}#install{min-height:34px;padding:4px 14px;font-size:12px;border:0;border-radius:99px;background:var(--coral);color:#2b0d12}.stage:has(#install:not([hidden])) canvas#c{width:min(100cqw - 8px,(100cqh - 48px)*.75)}
 .stage{flex-direction:column;gap:4px}.credit{margin:0;font-size:11px;line-height:16px;color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
 <header><h1>Komik Instan</h1><div class="head-btns"><button id="mode" type="button">Tema</button><button id="undo" type="button">Urungkan</button></div></header>
-<div class="stage"><canvas id="c" width="900" height="1200" tabindex="0" aria-label="Halaman komik. Tombol panel dan kamera tersedia di bagian alat."></canvas><p class="credit">Developed by iqbalmantam</p></div>
+<div class="stage"><canvas id="c" width="900" height="1200" tabindex="0" aria-label="Halaman komik. Tombol panel dan kamera tersedia di bagian alat."></canvas><div class="foot"><p class="credit">Developed by iqbalmantam</p><button id="install" type="button" hidden>Pasang aplikasi</button></div></div>
 <div class="dock"><button id="grip" type="button" aria-label="Besarkan atau kecilkan panel alat"></button><p id="status" role="status" aria-live="polite"></p><div class="tools" id="tools" role="tabpanel">
 <fieldset data-tab="buku"><legend>Proyek</legend><label for="projs">Komik tersimpan</label><select class="in" id="projs"></select>
  <div class="row" style="margin-top:8px"><button id="pnew">Proyek baru</button><button id="pcopy">Gandakan</button><button id="pdel">Hapus proyek</button></div></fieldset>
@@ -349,7 +355,7 @@ function decorate(){const p=ph[cur],key=p?idOf(p.img)+'|'+p.m:'';if(key!==thumbK
  [...$('#tema').children].forEach((b,i)=>{const T=TEMA[Object.keys(TEMA)[i]],k=document.createElement('canvas');k.width=k.height=96;const g=k.getContext('2d');g.fillStyle=T[1];g.fillRect(0,0,96,96);g.fillStyle=T[0];g.fillRect(8,8,80,18);g.strokeStyle=T[2];g.lineWidth=3;for(const[X,Y]of[[8,32],[51,32],[8,63],[51,63]]){g.fillStyle=T[0];g.globalAlpha=.55;g.fillRect(X,Y,37,25);g.globalAlpha=1;g.strokeRect(X,Y,37,25)}art(b,k)})}
 function celebrate(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<36;i++){const e=document.createElement('i');e.className='confetti';e.style.left=Math.random()*100+'vw';e.style.background=['#ff7d66','#7a45f5','#4fd6a5','#ffd426'][i%4];document.body.append(e);e.animate([{transform:'translateY(0) rotate(0)'},{transform:'translate('+(Math.random()*80-40)+'px,'+(innerHeight+40)+'px) rotate('+Math.random()*720+'deg)'}],{duration:1300+Math.random()*900,easing:'cubic-bezier(.3,.4,.6,1)'}).onfinish=()=>e.remove()}}
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
-const label=()=>$('#mode').textContent=isDark()?'Terang':'Gelap';
+const label=()=>{$('#mode').textContent=isDark()?'Terang':'Gelap';$('meta[name=theme-color]').content=isDark()?'#171030':'#f1ebff'};
 try{const t=localStorage.getItem('komik-tema');if(t)document.documentElement.dataset.theme=t}catch{}
 label();matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',label);$('#mode').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('komik-tema',t)}catch{}label()};
 addEventListener('resize',()=>sheet(level));
@@ -360,6 +366,17 @@ for(const[id,n,d]of TABS){const b=document.createElement('button');b.type='butto
 openTab('foto');sheet(1);
 c.addEventListener('pointerup',()=>{if(sel){openTab('balon');if(level===0)sheet(1)}});
 ui();window.ResizeObserver&&new ResizeObserver(()=>requestAnimationFrame(fit)).observe(c);restore();document.fonts&&Promise.all([document.fonts.load('40px Bangers'),document.fonts.load('700 30px "Comic Neue"')]).then(()=>draw(),()=>{});
+/* PWA: pasang aplikasi dan mode offline */
+const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let invite=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;$('#install').hidden=false});
+addEventListener('appinstalled',()=>{invite=null;$('#install').hidden=true;say('Komik Instan terpasang.')});
+if(ios&&!standalone)$('#install').hidden=false;
+$('#install').onclick=async()=>{if(!invite){if(level===0)sheet(1);return say('Di iPhone atau iPad: ketuk tombol Bagikan di browser, lalu pilih "Tambah ke Layar Utama".')}const ev=invite;invite=null;ev.prompt();await ev.userChoice;$('#install').hidden=true};
+if('serviceWorker' in navigator&&!window.claude)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* minta browser tidak menghapus komik tersimpan saat ruang menipis */
+if(standalone)navigator.storage?.persist?.().catch(()=>{});
 </script>
 </body>
 </html>
