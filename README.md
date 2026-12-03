@@ -9,7 +9,7 @@ Buka `index.html` di browser, atau aktifkan GitHub Pages (Settings > Pages > bra
 - 9 efek, 7 susunan panel, template cerita
 - Balon kata, stiker, pilihan huruf dan warna
 - Banyak proyek, komik sampai 8 halaman
-- Simpan otomatis, urungkan, unduh PNG
+- Simpan otomatis, urungkan, unduh PNG resolusi tinggi (2700x3600 per halaman)
 - Tampilan baru: tema terang/gelap, gambar mini efek dan template, panel alat yang bisa ditarik
 
 Developed by iqbalmantam
