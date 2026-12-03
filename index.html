@@ -82,14 +82,14 @@ nav{margin-top:12px}
 .confetti{position:fixed;top:-16px;width:10px;height:16px;border-radius:3px;pointer-events:none;z-index:20}
 @media(min-width:820px){.dock{height:auto}#grip{display:none}nav{margin-top:24px}}
 @media(prefers-reduced-motion:reduce){button,.dock{transition:none}}
-.foot{display:flex;align-items:center;gap:10px}#install{min-height:34px;padding:4px 14px;font-size:12px;border:0;border-radius:99px;background:var(--coral);color:#2b0d12}.stage:has(#install:not([hidden])) canvas#c{width:min(100cqw - 8px,(100cqh - 48px)*.75)}
+.foot{display:flex;align-items:center;gap:10px}#noinstall{min-height:34px;width:34px;padding:0;margin-left:-4px;border-radius:50%;font-size:18px;line-height:1}#install{min-height:34px;padding:4px 14px;font-size:12px;border:0;border-radius:99px;background:var(--coral);color:#2b0d12}.stage:has(#install:not([hidden])) canvas#c{width:min(100cqw - 8px,(100cqh - 48px)*.75)}
 .stage{flex-direction:column;gap:4px}.credit{margin:0;font-size:11px;line-height:16px;color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
 <header><h1>Komik Instan</h1><div class="head-btns"><button id="mode" type="button">Tema</button><button id="undo" type="button">Urungkan</button></div></header>
-<div class="stage"><canvas id="c" width="900" height="1200" tabindex="0" aria-label="Halaman komik. Tombol panel dan kamera tersedia di bagian alat."></canvas><div class="foot"><p class="credit">Developed by iqbalmantam</p><button id="install" type="button" hidden>Pasang aplikasi</button></div></div>
+<div class="stage"><canvas id="c" width="900" height="1200" tabindex="0" aria-label="Halaman komik. Tombol panel dan kamera tersedia di bagian alat."></canvas><div class="foot"><p class="credit">Developed by iqbalmantam</p><button id="install" type="button" hidden>Pasang aplikasi</button><button id="noinstall" type="button" aria-label="Sembunyikan tombol pasang" hidden>&times;</button></div></div>
 <div class="dock"><button id="grip" type="button" aria-label="Besarkan atau kecilkan panel alat"></button><p id="status" role="status" aria-live="polite"></p><div class="tools" id="tools" role="tabpanel">
 <fieldset data-tab="buku"><legend>Proyek</legend><label for="projs">Komik tersimpan</label><select class="in" id="projs"></select>
  <div class="row" style="margin-top:8px"><button id="pnew">Proyek baru</button><button id="pcopy">Gandakan</button><button id="pdel">Hapus proyek</button></div></fieldset>
@@ -372,7 +372,10 @@ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='
 let invite=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;$('#install').hidden=false});
 addEventListener('appinstalled',()=>{invite=null;$('#install').hidden=true;say('Komik Instan terpasang.')});
-if(ios&&!standalone)$('#install').hidden=false;
+/* Safari tidak memberi tahu kalau sudah dipasang: sediakan tombol tutup yang diingat */
+const iosHide=v=>{try{if(v)localStorage.setItem('komik-pasang','tutup');return localStorage.getItem('komik-pasang')==='tutup'}catch{return false}};
+if(ios&&!standalone&&!iosHide())$('#install').hidden=$('#noinstall').hidden=false;
+$('#noinstall').onclick=()=>{iosHide(true);$('#install').hidden=$('#noinstall').hidden=true;say('Tombol pasang disembunyikan.')};
 $('#install').onclick=async()=>{if(!invite){if(level===0)sheet(1);return say('Di iPhone atau iPad: ketuk tombol Bagikan di browser, lalu pilih "Tambah ke Layar Utama".')}const ev=invite;invite=null;ev.prompt();await ev.userChoice;$('#install').hidden=true};
 if('serviceWorker' in navigator&&!window.claude)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* minta browser tidak menghapus komik tersimpan saat ruang menipis */
