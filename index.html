@@ -95,6 +95,9 @@ nav{margin-top:12px}
 #b-shot{max-width:100%;max-height:100%;border-radius:10px}#b-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 .b-credit{margin:0;font-size:11px;text-align:center;color:#c3b6ea}#printimg{display:none}
 @media print{@page{size:4in 6in;margin:0}html,body{height:auto;overflow:visible;background:#fff}body>*{display:none!important}body>#printimg{display:block!important;width:100%;max-height:100vh;object-fit:contain}}
+@media(max-width:400px){header h1{font-size:13px;padding:6px 9px}header button{padding:6px 10px;font-size:13px}}
+@media(orientation:landscape) and (max-height:520px){main{grid-template:"head head" auto "stage dock" minmax(0,1fr) "stage tabs" auto/minmax(0,1fr) minmax(0,1.5fr);column-gap:14px;row-gap:6px;padding-block:6px}.dock{height:auto;min-height:0;border-radius:18px}#grip{display:none}header button{min-height:36px}nav{margin-top:0;padding:3px}nav button,nav button[data-go="foto"]{min-height:46px;height:46px;width:auto;margin:0;border-width:0;border-radius:16px;align-self:center;justify-content:center;gap:0}nav button[data-go="foto"]{width:100%}}
+#fx,#tema,#layouts,#pages,#panels{scrollbar-width:none}
 </style>
 </head>
 <body>
@@ -106,6 +109,7 @@ nav{margin-top:12px}
  <div class="row" style="margin-top:8px"><button id="pnew">Proyek baru</button><button id="pcopy">Gandakan</button><button id="pdel">Hapus proyek</button></div></fieldset>
 <fieldset data-tab="buku"><legend>Halaman</legend><div class="row" id="pages"></div>
  <div class="row" style="margin-top:8px"><button id="gadd">+ Halaman</button><button id="gdup">Salin halaman</button><button id="gleft">Geser maju</button><button id="gright">Geser mundur</button><button id="gdel">Hapus halaman</button></div></fieldset>
+<fieldset data-tab="foto"><legend>Jumlah dan susunan panel</legend><div class="row" id="layouts"></div></fieldset>
 <fieldset data-tab="foto"><legend>Foto</legend>
  <div class="row" id="panels" aria-label="Pilih panel"></div>
  <div class="row" style="margin-top:8px"><button class="main" id="shoot">Jepret foto</button><button id="live">Kamera langsung</button><button id="pick">Ambil dari galeri</button></div>
@@ -130,7 +134,6 @@ nav{margin-top:12px}
  <input type="file" id="b-logofile" accept="image/*" hidden><input type="file" id="b-overfile" accept="image/png,image/webp" hidden>
 </fieldset>
 <fieldset data-tab="gaya"><legend>Template cerita</legend><div class="row" id="tema"></div><p style="margin:8px 0 0;color:var(--muted)">Mengganti warna halaman, judul, dan balon. Foto tetap ada. Polos hanya mengganti warna.</p></fieldset>
-<fieldset data-tab="gaya"><legend>Susunan</legend><div class="row" id="layouts"></div></fieldset>
 <fieldset data-tab="gaya"><legend>Efek panel terpilih</legend><div class="row" id="fx"></div><label for="light">Terang gelap</label><input type="range" id="light" min="-60" max="60" step="5" value="0"><div class="row"><button id="all">Pakai di semua panel</button></div></fieldset>
 <fieldset data-tab="balon"><legend>Balon kata</legend>
  <div class="row"><button data-add="bicara">+ Bicara</button><button data-add="pikir">+ Pikiran</button><button data-add="teriak">+ Teriak</button><button data-add="narasi">+ Narasi</button><button data-add="bisik">+ Bisik</button></div>
@@ -388,7 +391,7 @@ let raf=0;function redraw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(!bus
 function fit(){const s=Math.min(2,Math.max(1,Math.ceil(c.clientWidth*(devicePixelRatio||1)/900*4)/4));if(c.width!==900*s){scale=s;c.width=900*s;c.height=1200*s;draw()}}
 let level=1,thumbKey='';const thumbs={};
 const HEIGHTS=()=>[30,innerHeight*.34,innerHeight*.6];
-function sheet(n){level=n;$('.dock').style.setProperty('--h',HEIGHTS()[n]+'px');$('#tools').inert=n===0&&innerWidth<820}
+function sheet(n){level=n;$('.dock').style.setProperty('--h',HEIGHTS()[n]+'px');$('#tools').inert=n===0&&innerWidth<820&&!matchMedia('(orientation:landscape) and (max-height:520px)').matches}
 let from=null,dragged=false;
 $('#grip').onpointerdown=e=>{from={y:e.clientY,h:$('.dock').offsetHeight};dragged=false;$('#grip').setPointerCapture(e.pointerId)};
 $('#grip').onpointermove=e=>{if(!from)return;const d=from.y-e.clientY;if(Math.abs(d)>6){dragged=true;$('.dock').classList.add('drag');$('.dock').style.setProperty('--h',Math.max(30,Math.min(innerHeight*.62,from.h+d))+'px')}};
