@@ -1,6 +1,6 @@
 /* Service worker Komik Instan: bisa dibuka tanpa internet */
-const SHELL='komik-app-v2',FONTS='komik-font-v1',AI='komik-ai-v1';
-const FILES=['./','latar.js','video.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-180.png'];
+const SHELL='komik-app-v3',FONTS='komik-font-v1',AI='komik-ai-v1';
+const FILES=['./','latar.js','video.js','booth.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-180.png'];
 const FONT_CSS='https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Patrick+Hand&family=Unbounded:wght@600;800&family=Plus+Jakarta+Sans:wght@500;700&family=Permanent+Marker&display=swap';
 
 /* simpan huruf sejak pemasangan; kegagalan huruf tidak menggagalkan pemasangan */

@@ -85,6 +85,16 @@ nav{margin-top:12px}
 @media(prefers-reduced-motion:reduce){button,.dock{transition:none}}
 .foot{display:flex;align-items:center;gap:10px}#noinstall{min-height:34px;width:34px;padding:0;margin-left:-4px;border-radius:50%;font-size:18px;line-height:1}#install{min-height:34px;padding:4px 14px;font-size:12px;border:0;border-radius:99px;background:var(--coral);color:#2b0d12}.stage:has(#install:not([hidden])) canvas#c{width:min(100cqw - 8px,(100cqh - 48px)*.75)}
 .stage{flex-direction:column;gap:4px}.credit{margin:0;font-size:11px;line-height:16px;color:var(--muted)}
+#b-auto{width:22px;height:22px;vertical-align:middle;accent-color:var(--gold)}#b-color{margin-left:6px}
+#booth{position:fixed;inset:0;z-index:15;background:#0e0824;color:#fff;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) 12px max(8px,env(safe-area-inset-bottom,0px));overflow:hidden}
+#booth .row{justify-content:center;flex:none}#booth button.main{flex:0 1 320px;font-size:18px;min-height:60px}#booth .row p{width:100%;text-align:center;margin:0}
+.b-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.b-top p{margin:0;font:700 15px Unbounded,system-ui,sans-serif;text-align:center}
+.b-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
+#b-view{position:relative;width:min(100cqw,100cqh*var(--ar,.82));aspect-ratio:var(--ar,.82)}#b-view video{width:100%;height:100%;max-height:none;margin:0;object-fit:cover;border-radius:16px}
+#b-big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 min(45cqh,60cqw) Bangers,Impact;color:#ffd426;text-shadow:0 0 20px #000,0 6px 0 #141b4d;pointer-events:none}
+#b-shot{max-width:100%;max-height:100%;border-radius:10px}#b-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+.b-credit{margin:0;font-size:11px;text-align:center;color:#c3b6ea}#printimg{display:none}
+@media print{@page{size:4in 6in;margin:0}html,body{height:auto;overflow:visible;background:#fff}body>*{display:none!important}body>#printimg{display:block!important;width:100%;max-height:100vh;object-fit:contain}}
 </style>
 </head>
 <body>
@@ -106,6 +116,19 @@ nav{margin-top:12px}
  <label>Hapus latar dan ganti (panel terpilih)</label><div class="row" id="bgs"></div><p style="margin:6px 0 0;color:var(--muted)">Untuk foto berisi orang. Diproses di perangkat. Pemakaian pertama mengunduh sekitar 6 MB.</p>
  <input type="file" id="bgfile" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" multiple hidden>
 </fieldset>
+<fieldset data-tab="foto"><legend>Photobooth acara</legend>
+ <label for="b-name">Nama acara</label><input class="in" id="b-name" maxlength="40">
+ <label for="b-sub">Teks bawah (kosong: tanggal hari ini)</label><input class="in" id="b-sub" maxlength="50">
+ <label for="b-frame">Bingkai</label><select class="in" id="b-frame"></select><div id="b-colorbox" hidden><label>Warna klien <input type="color" id="b-color"></label></div>
+ <div class="row" style="margin-top:8px"><button id="b-logo">Logo klien</button><button id="b-nologo">Hapus logo</button><button id="b-over">Bingkai PNG sendiri</button><button id="b-noover">Hapus bingkai PNG</button></div>
+ <p style="margin:6px 0 0;color:var(--muted)">Bingkai PNG: ukuran 1800 x 2700, bagian tengah transparan.</p>
+ <label for="b-layout">Susunan</label><select class="in" id="b-layout"></select><label for="b-fx">Efek</label><select class="in" id="b-fx"></select><label for="b-story">Balon cerita</label><select class="in" id="b-story"></select>
+ <label for="b-sec">Hitung mundur</label><select class="in" id="b-sec"><option value="3">3 detik</option><option value="5">5 detik</option><option value="10">10 detik</option></select>
+ <label><input type="checkbox" id="b-auto"> Unduh otomatis setiap hasil</label>
+ <div class="row" style="margin-top:8px"><button class="main" id="b-open">Mulai Photobooth</button></div>
+ <p id="b-count" style="margin:10px 0 6px;color:var(--muted)"></p><div class="row"><button id="b-zip">Unduh semua (ZIP)</button><button id="b-wipe">Hapus semua hasil</button></div>
+ <input type="file" id="b-logofile" accept="image/*" hidden><input type="file" id="b-overfile" accept="image/png,image/webp" hidden>
+</fieldset>
 <fieldset data-tab="gaya"><legend>Template cerita</legend><div class="row" id="tema"></div><p style="margin:8px 0 0;color:var(--muted)">Mengganti warna halaman, judul, dan balon. Foto tetap ada. Polos hanya mengganti warna.</p></fieldset>
 <fieldset data-tab="gaya"><legend>Susunan</legend><div class="row" id="layouts"></div></fieldset>
 <fieldset data-tab="gaya"><legend>Efek panel terpilih</legend><div class="row" id="fx"></div><label for="light">Terang gelap</label><input type="range" id="light" min="-60" max="60" step="5" value="0"><div class="row"><button id="all">Pakai di semua panel</button></div></fieldset>
@@ -126,6 +149,13 @@ nav{margin-top:12px}
 </div></div>
 <nav role="tablist" aria-label="Alat"></nav></main>
 <div id="rec" hidden><canvas id="rc" width="1080" height="1440"></canvas><p id="rinfo" role="status"></p><button id="rcancel" type="button">Batal</button></div>
+<div id="booth" hidden><div class="b-top"><button id="b-exit" type="button">Keluar</button><p id="b-step" role="status"></p><button id="b-flip" type="button">Ganti kamera</button></div>
+<div class="b-stage"><div id="b-view"><video id="b-video" playsinline muted></video><b id="b-big" aria-live="assertive"></b></div><img id="b-shot" alt="Hasil photobooth" hidden></div>
+<div class="row" id="b-ready"><button class="main" id="b-go" type="button">MULAI FOTO</button></div>
+<div class="row" id="b-done" hidden><button class="main" id="b-next" type="button">Tamu berikutnya</button><button id="b-save" type="button">Simpan</button><button id="b-share" type="button">Bagikan</button><button id="b-print" type="button">Cetak</button><button id="b-again" type="button">Foto ulang</button></div>
+<div class="row" id="b-error" hidden><p>Kamera tidak bisa dibuka. Izinkan akses kamera di browser.</p><button class="main" id="b-retry" type="button">Coba lagi</button></div>
+<div id="b-flash"></div><p class="b-credit">Developed by iqbalmantam</p></div>
+<img id="printimg" alt="">
 <script src="latar.js"></script>
 <script>
 const $=s=>document.querySelector(s),c=$('#c'),INK='#141b4d';
@@ -400,5 +430,6 @@ if('serviceWorker' in navigator&&!window.claude)addEventListener('load',()=>navi
 if(standalone)navigator.storage?.persist?.().catch(()=>{});
 </script>
 <script src="video.js"></script>
+<script src="booth.js"></script>
 </body>
 </html>
