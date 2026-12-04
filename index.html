@@ -98,6 +98,14 @@ nav{margin-top:12px}
 @media(max-width:400px){header h1{font-size:13px;padding:6px 9px}header button{padding:6px 10px;font-size:13px}}
 @media(orientation:landscape) and (max-height:520px){main{grid-template:"head head" auto "stage dock" minmax(0,1fr) "stage tabs" auto/minmax(0,1fr) minmax(0,1.5fr);column-gap:14px;row-gap:6px;padding-block:6px}.dock{height:auto;min-height:0;border-radius:18px}#grip{display:none}header button{min-height:36px}nav{margin-top:0;padding:3px}nav button,nav button[data-go="foto"]{min-height:46px;height:46px;width:auto;margin:0;border-width:0;border-radius:16px;align-self:center;justify-content:center;gap:0}nav button[data-go="foto"]{width:100%}}
 #fx,#tema,#layouts,#pages,#panels{scrollbar-width:none}
+#grip{height:44px;min-height:44px}
+summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font:600 13px Unbounded,system-ui,sans-serif;border-top:1px solid var(--line)}
+summary::after{content:"+";font-size:20px;color:var(--gold)}
+details[open]>summary::after{content:"\2212"}
+label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+.row.more{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+#shoot{flex-basis:100%}#live,#pick{flex:1 1 130px}
 </style>
 </head>
 <body>
@@ -109,18 +117,22 @@ nav{margin-top:12px}
  <div class="row" style="margin-top:8px"><button id="pnew">Proyek baru</button><button id="pcopy">Gandakan</button><button id="pdel">Hapus proyek</button></div></fieldset>
 <fieldset data-tab="buku"><legend>Halaman</legend><div class="row" id="pages"></div>
  <div class="row" style="margin-top:8px"><button id="gadd">+ Halaman</button><button id="gdup">Salin halaman</button><button id="gleft">Geser maju</button><button id="gright">Geser mundur</button><button id="gdel">Hapus halaman</button></div></fieldset>
-<fieldset data-tab="foto"><legend>Jumlah dan susunan panel</legend><div class="row" id="layouts"></div></fieldset>
 <fieldset data-tab="foto"><legend>Foto</legend>
  <div class="row" id="panels" aria-label="Pilih panel"></div>
  <div class="row" style="margin-top:8px"><button class="main" id="shoot">Jepret foto</button><button id="live">Kamera langsung</button><button id="pick">Ambil dari galeri</button></div>
- <p style="margin:8px 0 0;color:var(--muted)">Bisa pilih beberapa foto sekaligus untuk mengisi panel kosong. Di komputer, seret atau tempel foto.</p>
  <div id="cambox" hidden><video id="vid" playsinline muted></video><div class="row"><button class="main" id="snap">Cekrek (3 detik)</button><button id="turn">Ganti kamera</button><button id="stop">Tutup kamera</button></div></div>
- <label for="zoom">Perbesar foto panel</label><input type="range" id="zoom" min="1" max="3" step="0.05" value="1">
- <div class="row"><button id="mirror">Cerminkan</button><button id="swap">Tukar dengan panel berikut</button><button id="clear">Hapus foto</button></div>
- <label>Hapus latar dan ganti (panel terpilih)</label><div class="row" id="bgs"></div><p style="margin:6px 0 0;color:var(--muted)">Untuk foto berisi orang. Diproses di perangkat. Pemakaian pertama mengunduh sekitar 6 MB.</p>
  <input type="file" id="bgfile" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" multiple hidden>
 </fieldset>
-<fieldset data-tab="foto"><legend>Photobooth acara</legend>
+<fieldset data-tab="foto"><legend>Jumlah dan susunan panel</legend><div class="row" id="layouts"></div></fieldset>
+<fieldset data-tab="foto"><details><summary>Atur foto panel</summary>
+ <p style="margin:8px 0 0;color:var(--muted)">Bisa pilih beberapa foto sekaligus untuk mengisi panel kosong. Di komputer, seret atau tempel foto.</p>
+ <label for="zoom">Perbesar foto panel</label><input type="range" id="zoom" min="1" max="3" step="0.05" value="1">
+ <div class="row"><button id="mirror">Cerminkan</button><button id="swap">Tukar dengan panel berikut</button><button id="clear">Hapus foto</button></div>
+</details>
+<details><summary>Hapus latar dan ganti</summary>
+ <div class="row" id="bgs"></div><p style="margin:6px 0 0;color:var(--muted)">Untuk foto berisi orang. Diproses di perangkat. Pemakaian pertama mengunduh sekitar 6 MB.</p>
+</details></fieldset>
+<fieldset data-tab="foto"><details><summary>Photobooth acara</summary>
  <label for="b-name">Nama acara</label><input class="in" id="b-name" maxlength="40">
  <label for="b-sub">Teks bawah (kosong: tanggal hari ini)</label><input class="in" id="b-sub" maxlength="50">
  <label for="b-frame">Bingkai</label><select class="in" id="b-frame"></select><div id="b-colorbox" hidden><label>Warna klien <input type="color" id="b-color"></label></div>
@@ -132,7 +144,7 @@ nav{margin-top:12px}
  <div class="row" style="margin-top:8px"><button class="main" id="b-open">Mulai Photobooth</button></div>
  <p id="b-count" style="margin:10px 0 6px;color:var(--muted)"></p><div class="row"><button id="b-zip">Unduh semua (ZIP)</button><button id="b-wipe">Hapus semua hasil</button></div>
  <input type="file" id="b-logofile" accept="image/*" hidden><input type="file" id="b-overfile" accept="image/png,image/webp" hidden>
-</fieldset>
+</details></fieldset>
 <fieldset data-tab="gaya"><legend>Template cerita</legend><div class="row" id="tema"></div><p style="margin:8px 0 0;color:var(--muted)">Mengganti warna halaman, judul, dan balon. Foto tetap ada. Polos hanya mengganti warna.</p></fieldset>
 <fieldset data-tab="gaya"><legend>Efek panel terpilih</legend><div class="row" id="fx"></div><label for="light">Terang gelap</label><input type="range" id="light" min="-60" max="60" step="5" value="0"><div class="row"><button id="all">Pakai di semua panel</button></div></fieldset>
 <fieldset data-tab="balon"><legend>Balon kata</legend>
@@ -390,11 +402,11 @@ let raf=0;function redraw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(!bus
 /* ketajaman pratinjau mengikuti ukuran layar */
 function fit(){const s=Math.min(2,Math.max(1,Math.ceil(c.clientWidth*(devicePixelRatio||1)/900*4)/4));if(c.width!==900*s){scale=s;c.width=900*s;c.height=1200*s;draw()}}
 let level=1,thumbKey='';const thumbs={};
-const HEIGHTS=()=>[30,innerHeight*.34,innerHeight*.6];
+const HEIGHTS=()=>[46,innerHeight*.36,innerHeight*.54];
 function sheet(n){level=n;$('.dock').style.setProperty('--h',HEIGHTS()[n]+'px');$('#tools').inert=n===0&&innerWidth<820&&!matchMedia('(orientation:landscape) and (max-height:520px)').matches}
 let from=null,dragged=false;
 $('#grip').onpointerdown=e=>{from={y:e.clientY,h:$('.dock').offsetHeight};dragged=false;$('#grip').setPointerCapture(e.pointerId)};
-$('#grip').onpointermove=e=>{if(!from)return;const d=from.y-e.clientY;if(Math.abs(d)>6){dragged=true;$('.dock').classList.add('drag');$('.dock').style.setProperty('--h',Math.max(30,Math.min(innerHeight*.62,from.h+d))+'px')}};
+$('#grip').onpointermove=e=>{if(!from)return;const d=from.y-e.clientY;if(Math.abs(d)>6){dragged=true;$('.dock').classList.add('drag');$('.dock').style.setProperty('--h',Math.max(46,Math.min(innerHeight*.54,from.h+d))+'px')}};
 $('#grip').onpointerup=$('#grip').onpointercancel=()=>{if(!from)return;from=null;$('.dock').classList.remove('drag');if(dragged){const h=$('.dock').offsetHeight,a=HEIGHTS();sheet(a.indexOf(a.reduce((p,q)=>Math.abs(q-h)<Math.abs(p-h)?q:p)))}};
 $('#grip').onclick=()=>{if(!dragged)sheet((level+1)%3);dragged=false};
 function sample_scene(){const a=document.createElement('canvas');a.width=a.height=96;const g=a.getContext('2d'),q=g.createLinearGradient(0,0,96,96);q.addColorStop(0,'#6ec6ff');q.addColorStop(1,'#ffb27a');g.fillStyle=q;g.fillRect(0,0,96,96);const o=(X,Y,R,col)=>{g.fillStyle=col;g.beginPath();g.arc(X,Y,R,0,7);g.fill()};o(76,20,12,'#fff2a8');o(46,100,36,'#7a3fd0');o(46,48,23,'#f0b58c');o(46,32,17,'#3a2230');o(38,50,3,'#222');o(55,50,3,'#222');return a}
@@ -415,6 +427,9 @@ let tab='';
 function openTab(t){if(t===tab)return;tab=t;if(t!=='foto')closeCam();document.querySelectorAll('[data-tab]').forEach(f=>f.hidden=f.dataset.tab!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===t));$('#tools').scrollTop=0}
 for(const[id,n,d]of TABS){const b=document.createElement('button');b.type='button';b.role='tab';b.dataset.go=id;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'+n;b.onclick=()=>{if(tab!==id){openTab(id);if(level===0)sheet(1)}else if(id==='foto'&&level)$('#cam').click();else sheet(level?0:1)};$('nav').append(b)}
 openTab('foto');sheet(1);
+const fades=()=>document.querySelectorAll('#panels,#layouts,#fx,#tema,#pages').forEach(e=>e.classList.toggle('more',e.scrollWidth-e.clientWidth-e.scrollLeft>4));
+$('#tools').addEventListener('scroll',fades,true);new MutationObserver(()=>requestAnimationFrame(fades)).observe($('#tools'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open']});addEventListener('resize',fades);requestAnimationFrame(fades);
+$('nav').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const a=[...$('nav').children],n=a[(a.indexOf(document.activeElement)+d+a.length)%a.length];n.focus();openTab(n.dataset.go)};
 c.addEventListener('pointerup',()=>{if(sel){openTab('balon');if(level===0)sheet(1)}});
 ui();window.ResizeObserver&&new ResizeObserver(()=>requestAnimationFrame(fit)).observe(c);restore();document.fonts&&Promise.all([document.fonts.load('40px Bangers'),document.fonts.load('700 30px "Comic Neue"')]).then(()=>draw(),()=>{});
 /* PWA: pasang aplikasi dan mode offline */
