@@ -31,8 +31,8 @@ fieldset{border:0;margin:0;padding:12px 0 4px;min-width:0}
 legend{float:left;width:100%;font:600 12px Unbounded,system-ui,sans-serif;color:var(--gold);padding:0;margin-bottom:10px}
 legend+*{clear:both}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-#fx,#tema,#layouts,#pages,#panels{flex-wrap:nowrap;overflow-x:auto;padding:3px}
-#fx>*,#tema>*,#layouts>*,#pages>*,#panels>*{flex:none}
+#fx,#bgs,#tema,#layouts,#pages,#panels{flex-wrap:nowrap;overflow-x:auto;padding:3px}
+#fx>*,#bgs>*,#tema>*,#layouts>*,#pages>*,#panels>*{flex:none}
 button,.in{font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;min-height:46px;padding:8px 15px;border:1px solid var(--line);background:var(--raise);color:var(--ink);border-radius:12px}
 button{cursor:pointer;transition:transform .15s,border-color .2s}
 button:hover:not(:disabled){border-color:var(--gold)}
@@ -46,6 +46,7 @@ label{display:block;margin:10px 0 5px;color:var(--muted);font-size:13px}
 select.in{cursor:pointer}
 input[type=color]{width:56px;height:46px;vertical-align:middle;margin-left:6px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
 input[type=range]{width:100%;min-height:44px;accent-color:var(--gold)}
+#out video{max-height:50vh}#rec{position:fixed;inset:0;z-index:30;background:#0e0824f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff;text-align:center}#rc{width:min(90vw,52vh);aspect-ratio:3/4;border-radius:12px}
 video{width:100%;max-height:30vh;background:#000;margin:10px 0 8px;border-radius:12px}
 #status{margin:0;padding:8px 14px;font-size:13px;color:var(--gold2);border-bottom:1px solid var(--line)}
 #status:empty{display:none}
@@ -102,7 +103,8 @@ nav{margin-top:12px}
  <div id="cambox" hidden><video id="vid" playsinline muted></video><div class="row"><button class="main" id="snap">Cekrek (3 detik)</button><button id="turn">Ganti kamera</button><button id="stop">Tutup kamera</button></div></div>
  <label for="zoom">Perbesar foto panel</label><input type="range" id="zoom" min="1" max="3" step="0.05" value="1">
  <div class="row"><button id="mirror">Cerminkan</button><button id="swap">Tukar dengan panel berikut</button><button id="clear">Hapus foto</button></div>
- <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" multiple hidden>
+ <label>Hapus latar dan ganti (panel terpilih)</label><div class="row" id="bgs"></div><p style="margin:6px 0 0;color:var(--muted)">Untuk foto berisi orang. Diproses di perangkat. Pemakaian pertama mengunduh sekitar 6 MB.</p>
+ <input type="file" id="bgfile" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" multiple hidden>
 </fieldset>
 <fieldset data-tab="gaya"><legend>Template cerita</legend><div class="row" id="tema"></div><p style="margin:8px 0 0;color:var(--muted)">Mengganti warna halaman, judul, dan balon. Foto tetap ada. Polos hanya mengganti warna.</p></fieldset>
 <fieldset data-tab="gaya"><legend>Susunan</legend><div class="row" id="layouts"></div></fieldset>
@@ -120,9 +122,11 @@ nav{margin-top:12px}
 <fieldset data-tab="simpan"><legend>Selesai</legend><label for="judul">Judul komik</label><input class="in" id="judul" maxlength="28" value="Hari Seru Kami">
  <label for="res">Resolusi hasil</label><select class="in" id="res"><option value="3">Tajam: 2700 x 3600</option><option value="2">Sedang: 1800 x 2400</option><option value="1">Ringan: 900 x 1200</option></select>
  <label for="fmt">Format file</label><select class="in" id="fmt"><option value="png">PNG (kualitas penuh)</option><option value="jpg">JPG (file lebih kecil)</option></select>
- <div class="row" style="margin-top:10px"><button class="main" id="save">Simpan halaman ini</button><button id="saveall">Simpan semua halaman</button><button id="share" hidden>Bagikan</button><button id="reset">Kosongkan halaman</button></div><div id="out"></div></fieldset>
+ <div class="row" style="margin-top:10px"><button class="main" id="save">Simpan halaman ini</button><button id="saveall">Simpan semua halaman</button><button id="share" hidden>Bagikan</button><button id="reset">Kosongkan halaman</button></div><label for="vscope">Video komik (panel muncul bergantian dengan efek suara)</label><select class="in" id="vscope"><option value="one">Halaman ini</option><option value="all">Semua halaman</option></select><div class="row" style="margin-top:8px"><button class="main" id="video">Buat video komik</button></div><div id="out"></div></fieldset>
 </div></div>
 <nav role="tablist" aria-label="Alat"></nav></main>
+<div id="rec" hidden><canvas id="rc" width="1080" height="1440"></canvas><p id="rinfo" role="status"></p><button id="rcancel" type="button">Batal</button></div>
+<script src="latar.js"></script>
 <script>
 const $=s=>document.querySelector(s),c=$('#c'),INK='#141b4d';
 let x=c.getContext('2d'),scale=1;
@@ -134,7 +138,7 @@ const TEMA={Polos:['#ffd426','#ffffff',INK],'Ulang tahun':['#ff9ec4','#fff3f8',I
 const CERITA={'Ulang tahun':['Selamat Ulang Tahun','Hari ini spesial!','Kejutan!','Tiup lilinnya...','Makasih semua!'],Liburan:['Liburan Kita','Akhirnya berangkat!','Wah, indahnya!','Foto dulu dong','Kapan ke sini lagi?'],'Kerja tim':['Tim Hebat','Senin pagi...','Ada tantangan baru!','Kita kerjakan bareng','Beres! Mantap!'],Aksi:['Misi Darurat','Suatu hari...','Awas!','Aku punya rencana','Menang!'],Misteri:['Kasus Misterius','Tengah malam...','Suara apa itu?!','Jejaknya di sini','Ternyata kucing!']};
 let tema='Polos';
 let layout='4 panel',fx='Kartun',cur=0,sel=null,ph=[],bl;
-const sample=()=>[{t:'bicara',s:'Contoh: siap difoto?',x:230,y:250,z:1,f:1,p:0},{t:'teriak',s:'CEKREK!',x:670,y:780,z:1,f:-1,p:0}];
+const sample=()=>[{t:'bicara',s:'Contoh: siap difoto?',x:230,y:250,z:1,f:1,p:0},{t:'teriak',s:'CEKREK!',x:670,y:780,z:1,f:-1,p:3}];
 bl=sample();
 const say=m=>$('#status').textContent=m;
 const clamp=n=>n<0?0:n>255?255:n;
@@ -199,19 +203,23 @@ function ui(){
  group($('#tema'),Object.keys(TEMA).map(k=>[k,k]),()=>tema,v=>{snapshot();tema=v;const q=CERITA[v];if(!q)return;$('#judul').value=q[0];if(L[layout].length<4)layout='4 panel';sel=null;bl=bl.filter(b=>b.t==='sfx'&&b.p<L[layout].length);L[layout].slice(0,4).forEach((r,i)=>bl.push({t:['narasi','teriak','pikir','bicara'][i],s:q[i+1],x:r[0]+r[2]/2,y:r[1]+(i?100:55),z:.9,f:1,p:i}));say('Template '+v+' dipasang. Ketuk Urungkan kalau ingin balik.')});
  group($('#layouts'),Object.keys(L).map(k=>[k,k]),()=>layout,v=>{snapshot();layout=v;bl.forEach(b=>{const r=L[v][b.p];if(r){b.x=Math.max(r[0],Math.min(r[0]+r[2],b.x));b.y=Math.max(r[1],Math.min(r[1]+r[3],b.y))}})});
  group($('#fx'),FX.map(f=>[f,f]),()=>ph[cur]?ph[cur].fx:fx,v=>{snapshot();fx=v;const p=ph[cur];if(p){p.fx=v;render(p)}});
+ group($('#bgs'),BG,()=>ph[cur]&&ph[cur].bg||'',v=>setBg(v));[...$('#bgs').children].forEach(b=>b.disabled=!ph[cur]);
  const p=ph[cur];$('#zoom').value=p?p.z:1;$('#light').value=p?p.li:0;['#zoom','#light','#mirror','#clear','#all'].forEach(s=>$(s).disabled=!p);$('#swap').disabled=!ph.some(Boolean);$('#undo').disabled=!hist.length;
  $('#txt').value=sel?sel.s:'';$('#font').value=sel&&sel.font||'';$('#rot').value=sel?Math.round((sel.r||0)*180/Math.PI):0;$('#ink').value=sel&&sel.ink||'#141b4d';$('#fill').value=sel&&sel.fill||'#ffffff';['#txt','#small','#big','#flip','#del','#dup','#front','#font','#rot','#ink','#fill'].forEach(s=>$(s).disabled=!sel);projUI();draw();decorate()}
 function shrink(img,mir){const W=img.videoWidth||img.width,H=img.videoHeight||img.height,k=Math.min(1,SRC/Math.max(W,H)),a=document.createElement('canvas');a.width=W*k|0;a.height=H*k|0;const g=a.getContext('2d');g.imageSmoothingQuality='high';if(mir){g.translate(a.width,0);g.scale(-1,1)}g.drawImage(img,0,0,a.width,a.height);return a}
 const ids=new WeakMap();let idn=0;
 const idOf=o=>{let n=ids.get(o);if(!n)ids.set(o,n=++idn);return n};
 const cache=new Map();
-function render(p){const key=[idOf(p.img),p.fx,p.li,p.m].join('|');let cv=cache.get(key);if(cv)cache.delete(key);else cv=process(p.img,p.fx,p.li,p.m);cache.set(key,cv);if(cache.size>12)cache.delete(cache.keys().next().value);p.cv=cv}
+const comps=new Map();
+const bgKey=p=>p.bg&&p.maskImg?[idOf(p.img),p.bg,idOf(p.maskImg),p.bg==='foto'&&p.bgImg?idOf(p.bgImg):0].join('.'):String(idOf(p.img));
+function base(p){if(!p.bg||!p.maskImg)return p.img;const k=bgKey(p);let v=comps.get(k);if(v)comps.delete(k);else v=compose(p);comps.set(k,v);if(comps.size>4)comps.delete(comps.keys().next().value);return v}
+function render(p){const key=[bgKey(p),p.fx,p.li,p.m].join('|');let cv=cache.get(key);if(cv)cache.delete(key);else cv=process(base(p),p.fx,p.li,p.m);cache.set(key,cv);if(cache.size>12)cache.delete(cache.keys().next().value);p.cv=cv}
 const decode=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
 async function put(cv){const i=cur,at=pr&&pr.id+'|'+pr.i,src=cv.toDataURL('image/jpeg',.92);let img;try{img=await decode(src)}catch{say('Foto gagal diproses. Coba lagi.');return false}
  if(busy||at!==(pr&&pr.id+'|'+pr.i)){say('Halaman berganti, foto tidak dimasukkan.');return false}snapshot();const p={img,src,fx,li:0,m:false,z:1,ox:0,oy:0};render(p);ph[i]=p;const n=L[layout].findIndex((_,k)=>!ph[k]);if(n>=0)cur=n;say('Foto masuk ke panel '+(i+1)+'.');ui();return true}
-const sig=()=>JSON.stringify([tema,layout,fx,$('#judul').value,bl.map(({w,h,...b})=>b),Array.from(ph,p=>p?[idOf(p.img),p.fx,p.li,p.m,p.z,p.ox,p.oy]:null)]);
+const sig=()=>JSON.stringify([tema,layout,fx,$('#judul').value,bl.map(({w,h,...b})=>b),Array.from(ph,p=>p?[bgKey(p),p.fx,p.li,p.m,p.z,p.ox,p.oy]:null)]);
 let hist=[],db=null,timer;
-const state=()=>({tema,layout,fx,title:$('#judul').value,bl:bl.map(b=>({...b})),ph:Array.from(ph,p=>p?{...p,img:undefined,cv:undefined}:null)});
+const state=()=>({tema,layout,fx,title:$('#judul').value,bl:bl.map(b=>({...b})),ph:Array.from(ph,p=>p?{...p,img:undefined,cv:undefined,maskImg:undefined,bgImg:undefined}:null)});
 function snapshot(){const k=sig();if(hist.length&&hist[hist.length-1].k===k)return;hist.push({k,s:state(),ph:Array.from(ph,p=>p&&{...p,cv:undefined})});if(hist.length>20)hist.shift();$('#undo').disabled=false}
 let projects=[],pr=null,busy=false,warned=false,saved='';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -222,7 +230,7 @@ function write(fn){if(!db)return;try{const t=db.transaction('k','readwrite');fn(
 function flush(){clearTimeout(timer);if(!pr||busy||broken)return;const k=pr.id+'|'+pr.i+'|'+pr.pages.length+'|'+sig();if(k===saved)return;saved=k;pr.pages[pr.i]=state();const copy=pr;write(o=>{o.put(copy,'p:'+copy.id);o.put(copy.id,'last')})}
 function persist(){if(busy)return;clearTimeout(timer);timer=setTimeout(flush,500)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});addEventListener('pagehide',()=>flush());
-const hydrate=list=>Promise.all(Array.from(list,p=>p?decode(p.src).then(img=>{const n={...p,img};render(n);return n}):null));
+const hydrate=list=>Promise.all(Array.from(list,p=>p?Promise.all([p.src,p.mask,p.bgSrc].map(v=>v?decode(v):undefined)).then(([img,maskImg,bgImg])=>{const n={...p,img,maskImg,bgImg};render(n);return n}):null));
 function lock(v){busy=v;$('main').inert=v}
 let broken=false;
 async function show_page(){lock(true);closeCam();const pg=pr.pages[pr.i];let list=[];broken=false;try{list=await hydrate(pg.ph)}catch{broken=true}apply(pg);ph=list;cur=0;hist=[];saved='';$('#out').replaceChildren();lock(false);ui();if(broken)say('Foto di halaman ini gagal dimuat. Data lama tidak ditimpa. Muat ulang aplikasi untuk mencoba lagi.')}
@@ -266,6 +274,16 @@ addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.prev
 addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();if(e.target===c){const[X,Y]=pos(e),i=L[layout].findIndex(r=>X>r[0]&&X<r[0]+r[2]&&Y>r[1]&&Y<r[1]+r[3]);if(i>=0)cur=i}load(e.dataTransfer.files)});
 addEventListener('paste',e=>{const f=e.clipboardData&&e.clipboardData.files;if(f&&f.length){e.preventDefault();load(f)}});
 addEventListener('keydown',e=>{if(busy||typing(e.target))return;if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();$('#undo').click()}else if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();$('#del').click()}});
+async function setBg(key,own){const p=ph[cur];if(!p||busy)return;
+ if(key==='foto'&&!own){$('#bgfile').click();return}
+ if(!key){if(p.bg){snapshot();p.bg='';render(p);ui()}return}
+ let mask=p.mask,maskImg=p.maskImg,msg='Latar diganti.';
+ if(!maskImg){lock(true);say('Memotong latar... pemakaian pertama mengunduh sekitar 6 MB.');
+  try{await new Promise(r=>setTimeout(r,30));mask=await cutout(p.img);if(mask)maskImg=await decode(mask);else msg='Orang tidak terdeteksi di foto ini.'}
+  catch{msg='Hapus latar gagal. Pastikan internet aktif untuk pemakaian pertama, lalu coba lagi.'}finally{lock(false)}}
+ if(maskImg){snapshot();Object.assign(p,{mask,maskImg,bg:key},own);render(p)}
+ ui();say(msg)}
+$('#bgfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const bgSrc=shrink(await openImage(f)).toDataURL('image/jpeg',.9),bgImg=await decode(bgSrc);await setBg('foto',{bgSrc,bgImg})}catch{say('Gambar latar tidak bisa dibuka.')}};
 $('#shoot').onclick=()=>$('#cam').click();$('#pick').onclick=()=>$('#gal').click();
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{snapshot();const t=b.dataset.add,r=L[layout][cur];sel={t,s:{bicara:'Halo!',pikir:'Hmm...',teriak:'WOW!',narasi:'Sementara itu...',bisik:'Psst...'}[t],x:r[0]+r[2]/2,y:r[1]+(t==='narasi'?45:130),z:1,f:1,p:cur};bl.push(sel);ui()});
 $('#txt').onfocus=$('#judul').onfocus=()=>snapshot();$('#txt').oninput=e=>{sel.s=e.target.value;redraw()};$('#judul').oninput=()=>redraw();
@@ -327,7 +345,7 @@ for(const id of ['res','fmt']){const el=$('#'+id);try{const v=localStorage.getIt
 const loadFonts=()=>document.fonts?Promise.all(['40px Bangers','700 30px "Comic Neue"',...bl.filter(b=>b.font).map(b=>'40px "'+b.font+'"')].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve();
 /* gambar halaman aktif ke kanvas terpisah dengan foto resolusi penuh */
 function exportPage(s){const k=document.createElement('canvas');k.width=Math.round(900*s);k.height=Math.round(1200*s);const old=[x,scale],low=ph.map(p=>p&&p.cv);
- try{ph.forEach((p,i)=>{if(p&&i<L[layout].length)p.cv=process(p.img,p.fx,p.li,p.m,SRC)});x=k.getContext('2d');scale=s;draw(true)}
+ try{ph.forEach((p,i)=>{if(p&&i<L[layout].length)p.cv=process(base(p),p.fx,p.li,p.m,SRC)});x=k.getContext('2d');scale=s;draw(true)}
  finally{[x,scale]=old;ph.forEach((p,i)=>{if(p)p.cv=low[i]})}
  return k}
 async function output(cv,name){let blob;try{blob=await toBlob(cv)}catch{return say('Gambar terlalu besar untuk perangkat ini.')}
@@ -349,9 +367,9 @@ $('#grip').onclick=()=>{if(!dragged)sheet((level+1)%3);dragged=false};
 function sample_scene(){const a=document.createElement('canvas');a.width=a.height=96;const g=a.getContext('2d'),q=g.createLinearGradient(0,0,96,96);q.addColorStop(0,'#6ec6ff');q.addColorStop(1,'#ffb27a');g.fillStyle=q;g.fillRect(0,0,96,96);const o=(X,Y,R,col)=>{g.fillStyle=col;g.beginPath();g.arc(X,Y,R,0,7);g.fill()};o(76,20,12,'#fff2a8');o(46,100,36,'#7a3fd0');o(46,48,23,'#f0b58c');o(46,32,17,'#3a2230');o(38,50,3,'#222');o(55,50,3,'#222');return a}
 function square(img){const a=document.createElement('canvas');a.width=a.height=96;const k=Math.max(96/img.width,96/img.height);a.getContext('2d').drawImage(img,(96-img.width*k)/2,(96-img.height*k)/2,img.width*k,img.height*k);return a}
 function art(btn,src){const k=document.createElement('canvas');k.width=k.height=96;k.getContext('2d').drawImage(src,0,0,96,96);k.setAttribute('aria-hidden','true');btn.classList.add('thumb');btn.prepend(k)}
-function decorate(){const p=ph[cur],key=p?idOf(p.img)+'|'+p.m:'';if(key!==thumbKey){thumbKey=key;for(const k in thumbs)delete thumbs[k]}
- const base=p?square(p.img):sample_scene();
- [...$('#fx').children].forEach((b,i)=>{const f=FX[i];thumbs[f]=thumbs[f]||process(base,f,0,p?p.m:false);art(b,thumbs[f])});
+function decorate(){const p=ph[cur],key=p?bgKey(p)+'|'+p.m:'';if(key!==thumbKey){thumbKey=key;for(const k in thumbs)delete thumbs[k]}
+ const src=p?square(base(p)):sample_scene();
+ [...$('#fx').children].forEach((b,i)=>{const f=FX[i];thumbs[f]=thumbs[f]||process(src,f,0,p?p.m:false);art(b,thumbs[f])});
  [...$('#tema').children].forEach((b,i)=>{const T=TEMA[Object.keys(TEMA)[i]],k=document.createElement('canvas');k.width=k.height=96;const g=k.getContext('2d');g.fillStyle=T[1];g.fillRect(0,0,96,96);g.fillStyle=T[0];g.fillRect(8,8,80,18);g.strokeStyle=T[2];g.lineWidth=3;for(const[X,Y]of[[8,32],[51,32],[8,63],[51,63]]){g.fillStyle=T[0];g.globalAlpha=.55;g.fillRect(X,Y,37,25);g.globalAlpha=1;g.strokeRect(X,Y,37,25)}art(b,k)})}
 function celebrate(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<36;i++){const e=document.createElement('i');e.className='confetti';e.style.left=Math.random()*100+'vw';e.style.background=['#ff7d66','#7a45f5','#4fd6a5','#ffd426'][i%4];document.body.append(e);e.animate([{transform:'translateY(0) rotate(0)'},{transform:'translate('+(Math.random()*80-40)+'px,'+(innerHeight+40)+'px) rotate('+Math.random()*720+'deg)'}],{duration:1300+Math.random()*900,easing:'cubic-bezier(.3,.4,.6,1)'}).onfinish=()=>e.remove()}}
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
@@ -381,5 +399,6 @@ if('serviceWorker' in navigator&&!window.claude)addEventListener('load',()=>navi
 /* minta browser tidak menghapus komik tersimpan saat ruang menipis */
 if(standalone)navigator.storage?.persist?.().catch(()=>{});
 </script>
+<script src="video.js"></script>
 </body>
 </html>
