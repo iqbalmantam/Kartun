@@ -1,6 +1,8 @@
 /* Video komik: panel muncul bergantian dengan efek suara buatan (tanpa file audio) */
 const VS=1.2;
-const videoType=()=>window.MediaRecorder&&['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+/* Perangkat bisa mengaku mendukung suatu format lalu gagal saat merekam: tiap format dicoba, dari 1080p lalu 720p */
+const videoTypes=()=>window.MediaRecorder?['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].filter(t=>MediaRecorder.isTypeSupported(t)):[];
+let Q=1;
 function sounds(ac,outs){
  const send=(node,vol,dur,at)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+dur);node.connect(g);outs.forEach(o=>g.connect(o))};
  const tone=(type,a,b,dur,vol,wait=0)=>{const at=ac.currentTime+wait,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(a,at);o.frequency.exponentialRampToValueAtTime(b,at+dur);send(o,vol,dur,at);o.start(at);o.stop(at+dur+.02)};
@@ -24,12 +26,12 @@ function timeline(scenes){
  return{cues,total:t}}
 const pop=v=>{v=Math.max(0,Math.min(1,v))-1;return 1+2.7*v*v*v+1.7*v*v};
 function frame(g,s,t){
- g.setTransform(1,0,0,1,0,0);g.fillStyle=s.color;g.fillRect(0,0,1080,1440);
+ g.setTransform(Q,0,0,Q,0,0);g.fillStyle=s.color;g.fillRect(0,0,1080,1440);
  const part=(X,Y,W,H,k)=>{if(k<=0)return;const cx=(X+W/2)*VS,cy=(Y+H/2)*VS;g.drawImage(s.page,X*VS,Y*VS,W*VS,H*VS,cx-W*VS*k/2,cy-H*VS*k/2,W*VS*k,H*VS*k)};
  part(24,22,852,112,pop((t-s.start)/.4));
  s.rects.forEach(([X,Y,W,H],i)=>{if(t>=s.at[i])part(X-4,Y-4,W+8,H+8,.4+.6*pop((t-s.at[i])/.4))});
  for(const[at,b]of s.balls){if(t<at)continue;const k=Math.max(.05,pop((t-at)/.35)),old=x;x=g;
-  try{g.setTransform(VS*k,0,0,VS*k,b.x*VS*(1-k),b.y*VS*(1-k));balloon(b,false)}finally{x=old;g.setTransform(1,0,0,1,0,0)}}}
+  try{g.setTransform(Q*VS*k,0,0,Q*VS*k,Q*b.x*VS*(1-k),Q*b.y*VS*(1-k));balloon(b,false)}finally{x=old;g.setTransform(Q,0,0,Q,0,0)}}}
 async function collect(all){
  const back=pr.i,keep=[hist,cur],scenes=[];
  try{for(const i of all?pr.pages.map((_,i)=>i):[back]){const pg=pr.pages[i],list=await hydrate(pg.ph);apply(pg);ph=list;await loadFonts();const balls=bl;let page;bl=[];try{page=exportPage(VS)}finally{bl=balls}
@@ -38,26 +40,36 @@ async function collect(all){
  return scenes}
 let cancelled=false,clip='';
 $('#rcancel').onclick=()=>cancelled=true;
+const stopCheck=()=>{if(cancelled||document.hidden)throw new Error('batal')};
+async function record(type,rc,audio,draw,seconds){
+ let stream,rec,failed=null;const parts=[];
+ try{draw(0);stream=rc.captureStream(30);stream.addTrack(audio.clone());
+  rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:Math.round(6e6*Q*Q)});rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  const stopped=new Promise(ok=>rec.onstop=ok);rec.onerror=e=>failed=e.error||new Error('perekam');rec.start(500);
+  await new Promise((ok,no)=>{const t0=performance.now();const step=()=>{try{stopCheck();if(failed)throw failed;const t=(performance.now()-t0)/1000;draw(t);t<seconds?requestAnimationFrame(step):ok()}catch(e){no(e)}};step()});
+  if(rec.state!=='inactive')rec.stop();await Promise.race([stopped,new Promise((_,no)=>setTimeout(()=>no(new Error('perekam macet')),8000))]);
+  if(failed)throw failed;const blob=new Blob(parts,{type:rec.mimeType||type});if(blob.size<1000)throw new Error('hasil kosong');return blob}
+ finally{if(rec&&rec.state!=='inactive')try{rec.stop()}catch{}stream&&stream.getTracks().forEach(t=>t.stop())}}
 $('#video').onclick=async()=>{
- if(busy)return;const type=videoType(),rc=$('#rc'),AC=window.AudioContext||window.webkitAudioContext;
- if(!type||!rc.captureStream||!AC)return say('Browser ini belum mendukung pembuatan video. Coba Chrome atau Safari versi terbaru.');
+ if(busy)return;const types=videoTypes(),rc=$('#rc'),AC=window.AudioContext||window.webkitAudioContext;
+ if(!types.length||!rc.captureStream||!AC)return say('Browser ini belum mendukung pembuatan video. Coba Chrome atau Safari versi terbaru.');
  const ac=new AC();ac.resume();flush();cancelled=false;say('Menyiapkan video...');lock(true);
- let stream,rec,blob=null;
+ let blob=null,last=null;
  try{const scenes=await collect($('#vscope').value==='all');lock(true);$('#rec').hidden=false;
-  const g=rc.getContext('2d'),{cues,total}=timeline(scenes),dest=ac.createMediaStreamDestination(),play=sounds(ac,[dest,ac.destination]);
+  const g=rc.getContext('2d'),dest=ac.createMediaStreamDestination(),play=sounds(ac,[dest,ac.destination]),audio=dest.stream.getAudioTracks()[0];
   const quiet=ac.createOscillator(),zero=ac.createGain();zero.gain.value=0;quiet.connect(zero);zero.connect(dest);quiet.start();
-  frame(g,scenes[0],0);stream=rc.captureStream(30);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
-  const parts=[];rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6e6});rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
-  const stopped=new Promise((ok,no)=>{rec.onstop=ok;rec.onerror=no});rec.start();
-  await new Promise((ok,no)=>{const t0=performance.now();let n=0;const step=()=>{try{
-     if(cancelled||document.hidden)return no(new Error('batal'));const t=(performance.now()-t0)/1000;
-     while(n<cues.length&&cues[n][0]<=t){const f=play[cues[n++][1]];f&&f()}
-     frame(g,scenes.find(s=>t<s.end)||scenes[scenes.length-1],t);$('#rinfo').textContent='Merekam '+Math.min(100,t/total*100|0)+'% ('+Math.ceil(Math.max(0,total-t))+' detik lagi). Jangan tutup layar ini.';
-     t<total?requestAnimationFrame(step):ok()}catch(e){no(e)}};step()});
-  rec.stop();await stopped;blob=new Blob(parts,{type:rec.mimeType||type});
- }catch(e){say(e.message==='batal'?'Pembuatan video dibatalkan.':'Video gagal dibuat di perangkat ini.')}
- finally{if(rec&&rec.state!=='inactive')rec.stop();stream&&stream.getTracks().forEach(t=>t.stop());ac.close();$('#rec').hidden=true;lock(false);ui()}
- if(blob&&blob.size)showVideo(blob)};
+  const {cues,total}=timeline(scenes);
+  for(const q of [1,2/3]){for(const type of types){stopCheck();Q=q;rc.width=Math.round(1080*q);rc.height=Math.round(1440*q);
+    try{$('#rinfo').textContent='Memeriksa kemampuan perangkat...';await record(type,rc,audio,t=>frame(g,scenes[0],.3+t),1.2);
+     let n=0;blob=await record(type,rc,audio,t=>{while(n<cues.length&&cues[n][0]<=t){const f=play[cues[n++][1]];f&&f()}
+      frame(g,scenes.find(s=>t<s.end)||scenes[scenes.length-1],t);$('#rinfo').textContent='Merekam '+Math.min(100,t/total*100|0)+'% ('+Math.ceil(Math.max(0,total-t))+' detik lagi). Jangan tutup layar ini.'},total)}
+    catch(e){if(e.message==='batal')throw e;last=e}
+    if(blob)break}
+   if(blob)break}
+  if(!blob)throw last||new Error('perekam')
+ }catch(e){say(e.message==='batal'?'Pembuatan video dibatalkan.':'Video gagal dibuat di perangkat ini. Kode: '+(e.name||'Error')+' '+(e.message||'').slice(0,80))}
+ finally{ac.close();Q=1;$('#rec').hidden=true;lock(false);ui()}
+ if(blob)showVideo(blob)};
 function showVideo(blob){
  const ext=blob.type.includes('mp4')?'mp4':'webm',name='komik-video.'+ext,file=new File([blob],name,{type:blob.type.split(';')[0]});
  URL.revokeObjectURL(clip);clip=URL.createObjectURL(blob);
