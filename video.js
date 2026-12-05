@@ -70,11 +70,21 @@ $('#video').onclick=async()=>{
  }catch(e){say(e.message==='batal'?'Pembuatan video dibatalkan.':'Video gagal dibuat di perangkat ini. Kode: '+(e.name||'Error')+' '+(e.message||'').slice(0,80))}
  finally{ac.close();Q=1;$('#rec').hidden=true;lock(false);ui()}
  if(blob)showVideo(blob)};
+/* hasil tampil satu layar penuh supaya tidak tersembunyi di dalam panel alat */
 function showVideo(blob){
- const ext=blob.type.includes('mp4')?'mp4':'webm',name='komik-video.'+ext,file=new File([blob],name,{type:blob.type.split(';')[0]});
+ const ext=blob.type.includes('mp4')?'mp4':'webm',name='komik-video.'+ext,file=new File([blob],name,{type:blob.type.split(';')[0]}),info=ext.toUpperCase()+', '+(blob.size/1048576).toFixed(1)+' MB';
  URL.revokeObjectURL(clip);clip=URL.createObjectURL(blob);
- const v=document.createElement('video');v.src=clip;v.controls=v.playsInline=true;
- const row=document.createElement('div');row.className='row';
- const a=document.createElement('button');a.type='button';a.className='main';a.textContent='Unduh video';a.onclick=()=>{const l=document.createElement('a');l.href=clip;l.download=name;l.click();celebrate()};row.append(a);
- if(navigator.canShare&&navigator.canShare({files:[file]})){const s=document.createElement('button');s.type='button';s.textContent='Bagikan video';s.onclick=()=>navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')say('Tidak bisa membagikan. Pakai Unduh video.')});row.append(s)}
- $('#out').replaceChildren(v,row);say('Video siap ('+ext.toUpperCase()+', '+(blob.size/1048576).toFixed(1)+' MB).');v.scrollIntoView({block:'nearest'})}
+ let poster='';try{poster=$('#rc').toDataURL('image/jpeg',.8)}catch{}
+ const el=(tag,props)=>Object.assign(document.createElement(tag),props);
+ const open=()=>{
+  const box=el('div',{id:'vresult'});box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Hasil video komik');
+  const v=el('video',{src:clip,poster,controls:true,playsInline:true,preload:'auto'}),note=el('p',{textContent:'Video siap ('+info+').'});note.setAttribute('role','status');
+  v.onerror=()=>note.textContent='Video sudah terekam ('+info+') tetapi tidak bisa diputar di sini. Tetap bisa diunduh atau dibagikan.';
+  const row=el('div',{className:'row'});
+  const down=el('button',{type:'button',className:'main',textContent:'Unduh video'});down.onclick=()=>{const l=el('a',{href:clip,download:name});document.body.append(l);l.click();l.remove();note.textContent='Unduhan dimulai. Cari '+name+' di folder Unduhan.';celebrate()};row.append(down);
+  if(navigator.canShare&&navigator.canShare({files:[file]})){const b=el('button',{type:'button',textContent:'Bagikan video'});b.onclick=()=>navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')note.textContent='Tidak bisa membagikan. Pakai Unduh video.'});row.append(b)}
+  const close=el('button',{type:'button',textContent:'Tutup'});row.append(close);
+  const done=()=>{v.pause();box.remove();$('main').inert=false};close.onclick=done;box.onkeydown=e=>{if(e.key==='Escape')done()};
+  box.append(v,note,row);document.body.append(box);$('main').inert=true;down.focus()};
+ const again=el('button',{type:'button',className:'main',textContent:'Lihat video'});again.onclick=open;
+ $('#out').replaceChildren(again);say('Video siap ('+info+').');open()}
